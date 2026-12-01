@@ -14,7 +14,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "ai": "^7.0.163",
-    "typescript": "^5.7.2",
+    "typescript": "^6.0.3",
     "vitest": "^3.2.4"
   }
 }
