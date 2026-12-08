@@ -30,6 +30,10 @@ function isCrossSite(req: NextRequest) {
  */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+
+  // The app has no server actions. Scanners send made-up Next-Action ids, which Next.js
+  // would log as errors; turn them away here.
+  if (req.headers.has('next-action')) return new NextResponse(null, { status: 400 })
   const isApi = pathname.startsWith('/api/')
 
   if (

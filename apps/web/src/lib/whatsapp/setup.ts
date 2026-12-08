@@ -60,6 +60,11 @@ export function timeAgo(date: Date, now = new Date()) {
 }
 
 function connectionFix(err: NonNullable<SetupInput['phoneError']>): string {
+  // Code 200 with this message (subcode 5258005) is Meta blocking the app or business, not a
+  // permissions problem: a new token won't help.
+  if (/api access blocked/i.test(err.message)) {
+    return 'Meta has blocked API access for this app or business ("API access blocked"), so no WhatsApp calls go through. A new token or setting won\'t fix it: look for a restriction in your Meta app dashboard and in Business Support Home (account quality), follow the steps there or appeal, then reload this page.'
+  }
   if (err.code === 190 || err.status === 401) {
     return `Meta rejected the access token: it is wrong or has expired. Tokens from API Setup expire quickly. ${PERMANENT_TOKEN}`
   }
@@ -90,7 +95,12 @@ export function setupSteps(input: SetupInput, now = new Date()): SetupStep[] {
     ? `Connected to ${[input.phone.verified_name, input.phone.display_phone_number].filter(Boolean).join(', ') || 'your number'}`
     : ''
   const connection: SetupStep = !credentialsDone
-    ? { id: 'connection', title: 'Connect to your number', state: 'waiting', detail: 'Checked once the credentials are set.' }
+    ? {
+        id: 'connection',
+        title: 'Connect to your number',
+        state: 'waiting',
+        detail: 'Checked once the credentials are set.',
+      }
     : input.phone
       ? {
           id: 'connection',
@@ -104,7 +114,9 @@ export function setupSteps(input: SetupInput, now = new Date()): SetupStep[] {
           id: 'connection',
           title: 'Connect to your number',
           state: 'todo',
-          detail: input.phoneError ? connectionFix(input.phoneError) : 'Reload this page to check the connection.',
+          detail: input.phoneError
+            ? connectionFix(input.phoneError)
+            : 'Reload this page to check the connection.',
         }
 
   let host = ''
@@ -116,7 +128,11 @@ export function setupSteps(input: SetupInput, now = new Date()): SetupStep[] {
   } catch {
     // An invalid NEXT_PUBLIC_APP_URL fails the check below.
   }
-  const local = !host || host === 'localhost' || host.endsWith('.local') || /^(127\.|10\.|192\.168\.|0\.0\.0\.0)/.test(host)
+  const local =
+    !host ||
+    host === 'localhost' ||
+    host.endsWith('.local') ||
+    /^(127\.|10\.|192\.168\.|0\.0\.0\.0)/.test(host)
   const publicUrl: SetupStep = {
     id: 'public-url',
     title: 'Use a public HTTPS address',
@@ -168,16 +184,27 @@ export function setupSteps(input: SetupInput, now = new Date()): SetupStep[] {
       detail: `Meta tried to verify the webhook ${timeAgo(input.verifyFailedAt, now)}, but the verify token didn't match WHATSAPP_VERIFY_TOKEN. Enter exactly that value in Meta and verify again.`,
     }
   } else {
-    webhook = { id: 'webhook', title: 'Receive messages', state: 'todo', detail: `No messages yet. ${WEBHOOK_STEPS}` }
+    webhook = {
+      id: 'webhook',
+      title: 'Receive messages',
+      state: 'todo',
+      detail: `No messages yet. ${WEBHOOK_STEPS}`,
+    }
   }
 
   const agent: SetupStep = input.activeAgentName
-    ? { id: 'agent', title: 'Turn the agent on', state: 'done', detail: `${input.activeAgentName} is answering.` }
+    ? {
+        id: 'agent',
+        title: 'Turn the agent on',
+        state: 'done',
+        detail: `${input.activeAgentName} is answering.`,
+      }
     : {
         id: 'agent',
         title: 'Turn the agent on',
         state: 'todo',
-        detail: 'No active agent, so messages wait in the inbox for a person. Set up the agent, or switch on Replying to customers under Agent.',
+        detail:
+          'No active agent, so messages wait in the inbox for a person. Set up the agent, or switch on Replying to customers under Agent.',
       }
 
   return [credentials, connection, publicUrl, webhook, agent]
