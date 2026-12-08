@@ -11,14 +11,31 @@ function request(path: string, init: { method?: string; origin?: string; cookie?
 
 describe('proxy', () => {
   it('blocks cross-site mutations of the API, even with a session cookie', () => {
-    const res = proxy(request('/api/agent', { method: 'POST', origin: 'https://evil.example', cookie: true }))
+    const res = proxy(
+      request('/api/agent', { method: 'POST', origin: 'https://evil.example', cookie: true })
+    )
     expect(res.status).toBe(403)
-    expect(proxy(request('/api/conversations/c1', { method: 'DELETE', origin: 'null', cookie: true })).status).toBe(403)
+    expect(
+      proxy(request('/api/conversations/c1', { method: 'DELETE', origin: 'null', cookie: true }))
+        .status
+    ).toBe(403)
   })
 
   it('allows same-origin mutations and the webhook from Meta', () => {
-    expect(proxy(request('/api/agent', { method: 'POST', origin: 'https://app.example', cookie: true })).status).toBe(200)
-    expect(proxy(request('/api/webhooks/whatsapp', { method: 'POST', origin: 'https://meta.example' })).status).toBe(200)
+    expect(
+      proxy(request('/api/agent', { method: 'POST', origin: 'https://app.example', cookie: true }))
+        .status
+    ).toBe(200)
+    expect(
+      proxy(request('/api/webhooks/whatsapp', { method: 'POST', origin: 'https://meta.example' }))
+        .status
+    ).toBe(200)
+  })
+
+  it('turns away server-action requests, since the app has none', () => {
+    const req = request('/', { method: 'POST' })
+    req.headers.set('next-action', 'x')
+    expect(proxy(req).status).toBe(400)
   })
 
   it('needs a session cookie outside public paths', () => {
