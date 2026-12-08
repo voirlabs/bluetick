@@ -17,7 +17,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "ai": "^7.0.163",
+    "ai": "^7.1.1",
     "typescript": "^5.7.2",
     "vitest": "^3.2.4",
     "zod": "^4.6.7"
